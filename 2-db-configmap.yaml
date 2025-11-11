@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-config
+data:
+  DB_HOST: "postgres-service"
+  
+  DB_NAME: "minha_app_db"
+  
+  DB_USER: "postgres"
+  
+  DB_PORT: "5432"
