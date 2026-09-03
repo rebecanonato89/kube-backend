@@ -1,118 +1,100 @@
-# 🚀 Projeto Backend com Banco de Dados no Kubernetes
+# Kube Backend
 
-Este projeto é um exercício completo de DevOps para fazer o deploy de uma aplicação backend (Node.js) e um banco de dados (PostgreSQL) no Kubernetes.
+Laboratório técnico para executar uma API **Node.js/Express** com **PostgreSQL** em um cluster Kubernetes local.
 
-O objetivo principal é demonstrar como containerizar uma aplicação e orquestrá-la usando as melhores práticas do Kubernetes, incluindo a gestão de configuração (ConfigMaps) e dados sensíveis (Secrets).
+O objetivo é demonstrar conceitos básicos de containerização, configuração e comunicação entre serviços no Kubernetes sem apresentar o projeto como infraestrutura de produção.
 
----
+## O que este projeto demonstra
 
-## 🛠️ Tecnologias Utilizadas
+- Containerização de uma API Node.js com Docker.
+- Deploy separado para backend e PostgreSQL.
+- Comunicação interna via Kubernetes Service.
+- Configuração com ConfigMap e Secret.
+- Exposição da API por Service.
+- Execução local em Minikube ou Kubernetes do Docker Desktop.
 
-* **Backend:** Node.js com Express
-* **Banco de Dados:** PostgreSQL
-* **Containerização:** Docker & Dockerfile
-* **Orquestração:** Kubernetes (via Minikube ou Docker Desktop)
-* **Manifestos K8s:** Deployment, Service, ConfigMap, Secret
+## Stack
 
----
+- Node.js
+- Express
+- PostgreSQL
+- Docker
+- Kubernetes
+- Minikube
 
-## 🏛️ Arquitetura da Solução no Kubernetes
+## Arquitetura
 
-Este projeto cria os seguintes recursos dentro do cluster:
+```text
+Cliente
+  |
+  v
+backend-service
+  |
+  v
+backend-deployment
+  |
+  v
+postgres-service
+  |
+  v
+postgres-deployment
+```
 
-1.  **Banco de Dados (PostgreSQL):**
-    * `db-secret`: Um **Secret** para guardar a senha do banco de dados.
-    * `db-config`: Um **ConfigMap** para guardar dados não sensíveis (host, nome do DB, utilizador).
-    * `postgres-deployment`: Um **Deployment** que executa o container oficial do PostgreSQL, configurado com os valores do Secret e ConfigMap.
-    * `postgres-service`: Um **Service (ClusterIP)** que expõe o banco de dados internamente. O backend usa o nome deste serviço (`postgres-service`) para se conectar.
+Configuração da aplicação e banco é separada em `ConfigMap` e `Secret` para demonstrar a injeção de variáveis de ambiente no cluster.
 
-2.  **Backend (Node.js):**
-    * `backend-deployment`: Um **Deployment** que executa a imagem Docker do nosso backend (construída a partir do `Dockerfile`). Este deployment injeta os mesmos `db-secret` e `db-config` como variáveis de ambiente.
-    * `backend-service`: Um **Service (NodePort)** que expõe a nossa API para o exterior do cluster, permitindo-nos testar num browser.
-
----
-
-## ▶️ Como Executar (Ambiente Local com Minikube)
-
-Siga estes passos para executar o projeto localmente.
+## Executando localmente
 
 ### Pré-requisitos
 
-* Docker (ou outro motor de container)
-* Minikube (ou Docker Desktop com Kubernetes ativado)
-* `kubectl` (linha de comando do Kubernetes)
+- Docker
+- Minikube ou Docker Desktop com Kubernetes
+- kubectl
 
-### Passo 1: Construir a Imagem Docker
+### 1. Build da imagem
 
-Primeiro, construa a imagem da aplicação Node.js:
-(Substitua `rebecanonato89/kube-backend:v1` pelo seu nome de imagem)
-
-```sh
+```bash
 docker build -t rebecanonato89/kube-backend:v1 .
 ```
 
-### Passo 2: Corrigir o Deployment YAML
+### 2. Carregue a imagem no Minikube
 
-Antes de aplicar, é **essencial** editar o ficheiro `5-backend-deployment.yaml`:
-
-1.  Mude a linha `image:` para o nome exato da imagem que criou no Passo 1.
-2.  Adicione a linha `imagePullPolicy: Never`.
-
-```yaml
-# ... em 5-backend-deployment.yaml
-containers:
-  - name: backend-app
-    # 1. Use a sua imagem real
-    image: rebecanonato89/kube-backend:v1
-    # 2. Adicione esta linha
-    imagePullPolicy: Never
-# ...
-```
-
-### Passo 3: Carregar a Imagem no Minikube
-
-O Minikube corre numa máquina virtual separada. Precisamos de "copiar" a nossa imagem local para dentro dele:
-
-```sh
+```bash
 minikube image load rebecanonato89/kube-backend:v1
 ```
 
-### Passo 4: Aplicar os Manifestos K8s
+Certifique-se de que o manifesto do backend usa a mesma imagem e, no fluxo local com Minikube, `imagePullPolicy: Never`.
 
-Agora, aplique todos os ficheiros YAML de uma só vez:
+### 3. Aplique os manifestos
 
-```sh
-# O ./*.yaml aplica apenas os ficheiros YAML da pasta
+```bash
 kubectl apply -f ./*.yaml
 ```
 
-### Passo 5: Verificar o Status
+### 4. Acompanhe os pods
 
-Espere até que todos os pods estejam em `Running`. Pode demorar um minuto para o PostgreSQL arrancar.
-
-```sh
+```bash
 kubectl get pods -w
 ```
-> **Atenção:** Se os pods do backend ficarem em `CrashLoopBackOff`, significa que eles arrancaram antes do banco de dados. Se isso acontecer, espere o pod do `postgres` ficar `Running` e reinicie o backend:
-> `kubectl rollout restart deployment backend-deployment`
 
-### Passo 6: Testar a Aplicação
+### 5. Acesse a API
 
-Use o comando do Minikube para criar um túnel de serviço e abrir a aplicação no seu browser:
-
-```sh
+```bash
 minikube service backend-service
 ```
 
-No browser que abrir, teste as duas rotas:
+Rotas de demonstração:
 
-* `/`: Deve ver a mensagem de boas-vindas.
-* `/db-test`: Deve ver uma mensagem JSON de sucesso da conexão com o banco de dados.
+- `/` — verifica a API.
+- `/db-test` — verifica a conexão com PostgreSQL.
 
-### Limpeza
+## Limpeza
 
-Para apagar todos os recursos criados por este projeto:
-
-```sh
+```bash
 kubectl delete -f ./*.yaml
 ```
+
+## Escopo
+
+Este repositório é um laboratório de infraestrutura local. Ele não pretende demonstrar um cluster de produção completo: não inclui, por exemplo, autoscaling, ingress, observabilidade, políticas de rede, gestão externa de segredos ou alta disponibilidade do banco.
+
+Portfólio: [rebecanonato89.dev](https://rebecanonato89.dev)
